@@ -3,6 +3,10 @@
   "description": "16 x 16 grid, random starts of several densities. Random rules (regrowth and lightning): each sample is one seeded realisation, so targets are noisy by nature.",
   "made_by": "cellab 0.3.0",
   "samples": 2000,
+  "seconds": 11.07,
+  "seconds_per_sample": 0.005535,
+  "workers": 4,
+  "machine": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "spec": {
     "name": "forest_fire_regrowth_16",
     "description": "16 x 16 grid, random starts of several densities. Random rules (regrowth and lightning): each sample is one seeded realisation, so targets are noisy by nature.",

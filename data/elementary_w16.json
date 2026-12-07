@@ -3,6 +3,10 @@
   "description": "All 256 elementary rules on a ring of 16 cells: 200 runs per rule from random rows of different densities. With 16 cells there are 65,536 possible rows, so every run is followed until its cycle is found and all five questions have exact answers.",
   "made_by": "cellab 0.3.0",
   "samples": 51200,
+  "seconds": 194.17,
+  "seconds_per_sample": 0.003792,
+  "workers": 4,
+  "machine": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "spec": {
     "name": "elementary_w16",
     "description": "All 256 elementary rules on a ring of 16 cells: 200 runs per rule from random rows of different densities. With 16 cells there are 65,536 possible rows, so every run is followed until its cycle is found and all five questions have exact answers.",

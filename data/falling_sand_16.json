@@ -3,6 +3,10 @@
   "description": "16 x 16 grid, random starts of several densities. Deterministic: sand settles; water keeps moving in a short cycle.",
   "made_by": "cellab 0.3.0",
   "samples": 1500,
+  "seconds": 202.35,
+  "seconds_per_sample": 0.134898,
+  "workers": 4,
+  "machine": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "spec": {
     "name": "falling_sand_16",
     "description": "16 x 16 grid, random starts of several densities. Deterministic: sand settles; water keeps moving in a short cycle.",

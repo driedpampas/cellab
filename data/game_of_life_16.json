@@ -3,6 +3,10 @@
   "description": "16 x 16 grid, random starts of several densities. Runs are followed for up to 1,000 steps to find their cycle.",
   "made_by": "cellab 0.3.0",
   "samples": 3000,
+  "seconds": 67.46,
+  "seconds_per_sample": 0.022487,
+  "workers": 4,
+  "machine": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "spec": {
     "name": "game_of_life_16",
     "description": "16 x 16 grid, random starts of several densities. Runs are followed for up to 1,000 steps to find their cycle.",

@@ -3,6 +3,10 @@
   "description": "A ring road of 16 cells with random cars of several densities.",
   "made_by": "cellab 0.3.0",
   "samples": 3000,
+  "seconds": 9.59,
+  "seconds_per_sample": 0.003195,
+  "workers": 4,
+  "machine": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
   "spec": {
     "name": "traffic_w16",
     "description": "A ring road of 16 cells with random cars of several densities.",
