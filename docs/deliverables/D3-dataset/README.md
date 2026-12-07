@@ -1,6 +1,6 @@
 # Deliverable 3: dataset and neural-network experiment
 
-**Status:** training, evaluation, and verification are **complete** (36 models archived; `PASS: 49 | WARN: 1 | FAIL: 0`). Full metrics, plots, and benchmark reports are in [`results/`](results/verification_report.md).
+**Status:** training, evaluation, and verification are **complete** (51 models archived from the v2 L4 run, including 3 seeds and simulated answers; `PASS: 63 | WARN: 4 | FAIL: 0`). Full metrics, plots, and benchmark reports are in [`results/`](results/verification_report.md).
 
 ## What was asked
 From the lab schedule: *a dataset of generations, and a neural-network or reinforcement-learning
@@ -18,15 +18,15 @@ the automaton. To be handed in: the question/answer sets used for training.
 | Rule facts | `ml/eca.py` | The 88 families of equivalent rules, Wolfram's classes, and which families are held out. |
 | Two networks | `ml/models.py` | **StepNet** learns one step and is applied N times. **AnswerNet** answers all five questions in one pass with a shared encoder and five heads. |
 | Training | `ml/train.py` | AdamW (fused on CUDA), warm-up and cosine schedule, automatic `bf16`/`fp16` mixed precision, clamped learned loss weights, circular-shift augmentation, `gen 0→1 + gen 1→2` StepNet transitions, continuous float support (`diffusion_16`), checkpoints and `--resume`. |
-| Baselines & verification | `ml/baselines.py`, `ml/evaluate.py`, `ml/verify.py` | Deliverable 1 metrics per Wolfram class and per N, scikit-learn `HistGradientBoosting` baseline, live `cellab.engine.step` cross-checks, hypothesis checks, and inference speed benchmarks. |
+| Baselines & verification | `ml/baselines.py`, `ml/evaluate.py`, `ml/simulate.py`, `ml/verify.py` | Deliverable 1 metrics per Wolfram class and per N, scikit-learn `HistGradientBoosting` baseline, exact cycle simulation with `StepNet` (`ml/simulate.py`), live `cellab.engine.step` cross-checks, hypothesis checks, and inference speed benchmarks. |
 | Colab notebook | [`notebooks/D3_train_on_colab.ipynb`](../../../notebooks/D3_train_on_colab.ipynb) | End-to-end L4/T4 training across all 18 datasets, GBDT baseline, Drive sync, automatic validation, benchmarks, and auto-disconnect. |
-| Tests | `tests/test_dataset.py`, `tests/test_ml.py` | Labels equal ordinary engine runs; generation is reproducible; training, resuming, GBDT baseline, continuous diffusion, evaluation, and verification all pass (`296 passed`). |
+| Tests | `tests/test_dataset.py`, `tests/test_ml.py` | Labels equal ordinary engine runs; generation is reproducible; training, resuming, GBDT baseline, continuous diffusion, cycle simulation, evaluation, and verification all pass (`299 passed`). |
 
 ## The experiment and why it is designed this way
 
 **Question:** when can a network replace the simulation, and when can it not?
 
-1. **Learning the rule (StepNet).** A cell's next value depends on its local neighbourhood (3 cells + 8 rule bits in 1D; 3×3 neighbourhood in 2D), so a 3-wide convolution followed by per-cell layers has exactly the right shape. It is trained on single steps only (`gen 0 → gen 1`) and rolled out N times to answer "after N steps".
+1. **Learning the rule (StepNet).** A cell's next value depends on its local neighbourhood (3 cells + 8 rule bits in 1D; 3×3 neighbourhood in 2D), so a 3-wide convolution followed by per-cell layers has exactly the right shape. It is trained on single-step transitions (`gen 0 → 1` and `gen 1 → 2`) and rolled out N times to answer "after N steps" (or until repetition in `ml/simulate.py` for cycles).
 2. **Skipping the simulation (AnswerNet).** One pass for any N and for the whole-run questions (stable? cycle? does C occur?). Dilated convolutions (`1, 2, 4, 8, 1, 2, 4, 8`) give every cell a view of the whole grid in a few layers.
 3. **One network or five?** AnswerNet is trained once with all five heads (`answers_elementary`) and five times with one head each (`only_*_elementary`).
 4. **Rules never seen.** 15% of the rule families of every Wolfram class are kept out of training. The fixed-seed split includes the family of **Rule 30**.
@@ -143,7 +143,7 @@ All 16 non-elementary automata (including decimal-valued `diffusion_16`) now hav
 
 ² No better than the best baseline at N = 32 (the verification marks these WARN). For Brian's Brain, Game of Life and predator-prey, the one-pass network has learned nothing beyond the baseline for far horizons; `StepNet` is exact for the first two.
 
-**Diagnosing & fixing state-coverage shift (`StepNet`):** initially, `step_epidemic_16` scored `2.5%` and `step_crystal_growth_16` scored `90.8%` at `N=32` despite `100.0%` at `N=1` because `datasets/epidemic_16.json` had zero `INFECTED_3` cells at `gen 0` (and sparse crystal seeds). Extending `step_loss` to train on **both** `(gen 0 → gen 1)` and `(gen 1 → gen 2)` (already in every `.npz` file) raised **both to 100.0% exact grids at `N=32`** This brings 8 of the 10 deterministic automata with whole-number states to 100.0% exact grids.
+**Diagnosing & fixing state-coverage shift (`StepNet`):** initially, `step_epidemic_16` scored `2.5%` and `step_crystal_growth_16` scored `90.8%` at `N=32` despite `100.0%` at `N=1` because `datasets/epidemic_16.json` had zero `INFECTED_3` cells at `gen 0` (and sparse crystal seeds). Extending `step_loss` to train on **both** `(gen 0 → gen 1)` and `(gen 1 → gen 2)` (already in every `.npz` file) raised **both to 100.0% exact grids at `N=32`**. This brings 8 of the 10 deterministic automata with whole-number states to 100.0% exact grids.
 
 *\*Remaining two `StepNet` limits:* `falling_sand_16` uses sequential agent-order updates (multi-cell cascades exceed a 1-layer 3×3 conv), and `sandpile_16` has 61 unbounded integer grain levels with rare late-stage toppling patterns.
 
