@@ -46,6 +46,15 @@ python -m ml.evaluate step data/elementary_w16.npz results/step/best.pt --out re
 
 The datasets are described in [docs/DATASETS.md](docs/DATASETS.md), the experiment in [docs/deliverables/D3-dataset/README.md](docs/deliverables/D3-dataset/README.md). Training is meant to run on a GPU: open [notebooks/D3_train_on_colab.ipynb](notebooks/D3_train_on_colab.ipynb) in Google Colab.
 
+## Graphical interface
+
+```bash
+pip install -r requirements-gui.txt
+streamlit run gui/app.py                                    # opens http://localhost:8501
+```
+
+Choose an automaton, a starting grid, N and a configuration C, then press **Run**. The same test is answered three ways, side by side, with the time each took: the simulator (the truth), StepNet (the learned step, applied N times) and AnswerNet (all five answers in one pass). Wrong cells and answers are shown in blue. The page uses the trained networks in `results/<model>/best.pt`: copy the Colab results folder there.
+
 ## Documentation
 
 - [docs/FILE_FORMATS.md](docs/FILE_FORMATS.md): how to write automaton and experiment files, including the rule language.
@@ -63,8 +72,9 @@ The datasets are described in [docs/DATASETS.md](docs/DATASETS.md), the experime
 | `data/` | The generated datasets (`.npz` arrays and their `.json` descriptions) |
 | `ml/` | The neural networks: models, training, evaluation (needs PyTorch) |
 | `notebooks/` | The Colab notebook that trains the networks |
+| `gui/` | The graphical interface: simulator and networks side by side |
 | `demo/` | Script and input files for the live demo of Deliverable 2 |
-| `tests/` | 293 tests (`python -m pytest`) |
+| `tests/` | 309 tests (`python -m pytest`) |
 | `docs/` | File formats, code guide, deliverables, requirements |
 | `docs/ai-logs/public/` | AI conversation logs, with personal details removed |
 

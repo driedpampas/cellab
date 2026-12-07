@@ -4,6 +4,10 @@ Written 23 November 2026. Deliverable 3 (Lab 11) asks for a **dataset of generat
 (or reinforcement-learning) experiment** on it. How the experiment is designed and why is in
 [README.md](README.md); this page is the checklist.
 
+> **7 December:** the professor's D3 guide and the plan for version 3 (new metrics, tuning on validation,
+> training curves, generation times, the GUI, a universal Life-like network) are in [HANDOFF_V3.md](HANDOFF_V3.md).
+> Read it first.
+>
 > **Next step:** the presentation (section 5). The v2 run is done (23 November, about 51 minutes on an L4,
 > `PASS: 63 | WARN: 4 | FAIL: 0`) and every number in `results/` and `README.md` now comes from it.
 
