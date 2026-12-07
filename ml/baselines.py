@@ -12,15 +12,17 @@ Uses the exact same train/test/unseen splits and metrics as `ml.evaluate`:
 
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
 import numpy as np
+import torch
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import eca
 from .data import Data, known, load
-from .evaluate import f1_score
+from .evaluate import trivial_yes_no_baselines, yes_no_scores
 
 
 def _grid_features(grids: np.ndarray, values: int, continuous: bool) -> np.ndarray:
@@ -61,22 +63,27 @@ def _query_features(data: Data, idx: np.ndarray, q: int) -> np.ndarray:
     return np.concatenate([base, qf, same, diff], axis=1)
 
 
-def _yes_no(pred: np.ndarray, truth: np.ndarray) -> dict[str, float]:
-    pred, truth = pred.astype(bool), truth.astype(bool)
-    hits = int((pred & truth).sum())
-    return {
-        "accuracy": float((pred == truth).mean()),
-        "f1": float(f1_score(hits, int(pred.sum()), int(truth.sum()))),
-        "share_yes": float(truth.mean()),
-    }
+def _yes_no(pred: np.ndarray, truth: np.ndarray, train_truth: np.ndarray | None = None) -> dict:
+    res = yes_no_scores(torch.as_tensor(pred.astype(bool)), torch.as_tensor(truth.astype(bool)))
+    tr_t = torch.as_tensor(train_truth.astype(bool)) if train_truth is not None else None
+    res["baselines"] = trivial_yes_no_baselines(torch.as_tensor(truth.astype(bool)), tr_t)
+    return res
 
 
 def _number(pred_log: np.ndarray, truth: np.ndarray, baseline: float) -> dict[str, float]:
     steps = np.clip(np.round(np.expm1(pred_log)), 0, None)
+    diff = steps - truth
+    base_diff = baseline - truth
+    mse = float(np.mean(diff ** 2))
+    common_mse = float(np.mean(base_diff ** 2))
     return {
-        "error": float(np.abs(steps - truth).mean()),
+        "error": float(np.abs(diff).mean()),
+        "mse": mse,
+        "rmse": math.sqrt(mse),
         "exactly_right": float((steps == truth).mean()),
-        "common_error": float(np.abs(baseline - truth).mean()),
+        "common_error": float(np.abs(base_diff).mean()),
+        "common_mse": common_mse,
+        "common_rmse": math.sqrt(common_mse),
         "samples": int(len(truth)),
         "log_error": float(np.abs(np.log1p(steps) - np.log1p(truth)).mean()),
         "common_log_error": float(np.abs(np.log1p(baseline) - np.log1p(truth)).mean()),
@@ -228,7 +235,7 @@ def run_gbdt_baseline(dataset: str | Path | Data, seed: int = 0, max_iter: int =
         is_st = sf != -1
         st_known = (is_st | (cl != -1)) if data.deterministic else np.ones(len(idx), dtype=bool)
         if st_known.any():
-            res["stable"] = _yes_no(preds["stable"][st_known], is_st[st_known])
+            res["stable"] = _yes_no(preds["stable"][st_known], is_st[st_known], is_stable_tr[stable_known_tr])
             if is_st.any():
                 res["stable"]["step"] = _number(preds["stable_at"][is_st], sf[is_st].astype(np.float32), med_stable_at)
         ck = cl != -1
@@ -238,7 +245,9 @@ def run_gbdt_baseline(dataset: str | Path | Data, seed: int = 0, max_iter: int =
         occ = data.occurs[idx].cpu().numpy()
         ok = occ != -1
         if ok.any():
-            res["occurs"] = _yes_no(preds["occurs"][ok], occ[ok] == 1)
+            occ_tr = data.occurs[train_idx].cpu().numpy()
+            tr_ok = occ_tr != -1
+            res["occurs"] = _yes_no(preds["occurs"][ok], occ[ok] == 1, (occ_tr[tr_ok] == 1) if tr_ok.any() else None)
         return res
 
     report = {

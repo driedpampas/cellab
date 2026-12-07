@@ -195,3 +195,74 @@ def test_f1_when_nobody_is_stable():
     assert f1_score(0, 0, 0) == 1.0 and f1_score(0, 3, 0) == 0.0
     none = torch.zeros(5, dtype=torch.bool)
     assert yes_no_scores(none, none)["f1"] == 1.0
+
+
+def test_complete_metrics_trivial_baselines_and_thresholds():
+    from ml.evaluate import grid_scores, trivial_yes_no_baselines, tune_threshold, yes_no_scores
+    # Hand-crafted binary case: 2 TP, 1 FP, 1 FN, 2 TN -> prec=2/3, rec=2/3, f1=2/3, f1_no=2/3, macro_f1=2/3
+    pred = torch.tensor([1, 1, 1, 0, 0, 0], dtype=torch.bool)
+    truth = torch.tensor([1, 1, 0, 1, 0, 0], dtype=torch.bool)
+    s = yes_no_scores(pred, truth)
+    assert (s["tp"], s["fp"], s["fn"], s["tn"]) == (2, 1, 1, 2)
+    assert abs(s["precision"] - 2 / 3) < 1e-6 and abs(s["recall"] - 2 / 3) < 1e-6
+    assert abs(s["f1"] - 2 / 3) < 1e-6 and abs(s["macro_f1"] - 2 / 3) < 1e-6
+
+    # Trivial baselines: always_yes has recall=1, constant answers have macro_f1 <= 0.5
+    base = trivial_yes_no_baselines(truth)
+    assert base["always_yes"]["recall"] == 1.0
+    assert base["always_yes"]["macro_f1"] <= 0.5 + 1e-9
+    assert base["always_no"]["macro_f1"] <= 0.5 + 1e-9
+
+    # Grid macro F1 cannot be cheated by predicting all zeros
+    g_true = torch.tensor([[0, 0, 0, 1]])
+    g_zero = torch.zeros_like(g_true)
+    gs = grid_scores(g_zero, g_true, values=2)
+    assert gs["cells_correct"] == 0.75 and gs["macro_f1"] < 0.5
+
+    # Validation threshold tuning shifts threshold cleanly when logits are offset
+    logits = torch.tensor([2.0, 2.5, 0.5, 0.2, -1.0, -2.0])
+    t_truth = torch.tensor([1, 1, 0, 0, 0, 0], dtype=torch.bool)
+    t = tune_threshold(logits, t_truth)
+    assert yes_no_scores(logits > t, t_truth)["f1"] == 1.0
+
+
+def test_wider_stepnet_curves_ensemble_and_val_only_sweep(dataset, tmp_path):
+    from ml.curves import plot_curves, summarize_overfitting
+    from ml.evaluate import evaluate_ensemble
+    from ml.sweep import run_sweep
+
+    data = load(dataset, "cpu")
+    # Wider 2-layer StepNet trains and evaluates cleanly
+    s_out = tmp_path / "step_l2"
+    train("step", data, str(s_out), epochs=2, batch=128, layers=2, device="cpu", limit=256)
+    rep_s = evaluate("step", data, s_out / "best.pt", device="cpu")
+    assert "macro_f1" in rep_s["splits"]["test"]["all"]["by_horizon"][0]["model"]
+
+    # Validation-only sweep produces sweep.csv & sweep_summary.json without touching test/unseen
+    sweep_out = tmp_path / "sweep"
+    cfgs = [
+        {"width": 16, "dropout": 0.0, "lr": 2e-3, "epochs": 2, "patience": None},
+        {"width": 16, "dropout": 0.15, "lr": 1e-3, "epochs": 2, "patience": None},
+    ]
+    summary = run_sweep(dataset, sweep_out, configs=cfgs, confirm_top=1, confirm_seeds=(0, 1),
+                        batch=128, workers=1, limit=256, device="cpu")
+    assert (sweep_out / "sweep.csv").exists() and summary["winner"] is not None
+    # Verify val_metrics.json has ONLY the val split (never test or unseen)
+    cid = summary["winner"]["config_id"]
+    vm = json.loads((sweep_out / f"{cid}_s0" / "val_metrics.json").read_text())
+    assert list(vm["splits"].keys()) == ["val"]
+
+    # Curves + overfitting diagnostic from history.json
+    hist_path = sweep_out / f"{cid}_s0" / "history.json"
+    hist = json.loads(hist_path.read_text())
+    assert "val_metrics" in hist["epochs"][0] and "train_raw" in hist["epochs"][0]
+    assert plot_curves(hist_path) is not None and (hist_path.parent / "curves.png").exists()
+    assert summarize_overfitting(hist_path)["epochs"] == 2
+
+    # 2-seed ensemble evaluation includes tuned thresholds, RMSE, and trivial baselines
+    ckpts = [sweep_out / f"{cid}_s0" / "best.pt", sweep_out / f"{cid}_s1" / "best.pt"]
+    ens = evaluate_ensemble("answers", data, ckpts, device="cpu")
+    assert ens["ensemble_size"] == 2 and "tuned_thresholds" in ens
+    test_all = ens["splits"]["test"]["all"]
+    assert "baselines" in test_all["stable"] and "stable_tuned" in test_all
+    assert "rmse" in test_all["cycle_length"] and "mse" in test_all["cycle_length"]

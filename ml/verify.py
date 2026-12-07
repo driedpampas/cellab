@@ -95,6 +95,7 @@ def audit_run(folder: Path) -> dict:
         "train_seconds": total_s,
         "cells_n1": round(cells_n1, 4) if cells_n1 is not None else None,
         "cells_last": round(cells_last, 4) if cells_last is not None else None,
+        "macro_f1_last": round(nlast["model"]["macro_f1"], 4) if (nlast and "macro_f1" in nlast["model"]) else None,
         "grids_last": round(grids_last, 4) if grids_last is not None else None,
         "delta_vs_best_baseline": round(cells_last - best_base, 4) if (cells_last is not None and best_base is not None) else None,
         "status": status,
@@ -271,9 +272,41 @@ def verify_hypotheses(results_dir: Path) -> tuple[list[dict], list[dict]]:
     return checks, comparison
 
 
+def binary_vs_trivial(results_dir: Path) -> list[dict]:
+    """Precision, recall, F1 and macro F1 on yes/no questions next to trivial baselines."""
+    rows = []
+    for name, label in (("answers_elementary", "AnswerNet (one pass)"),
+                        ("answers_elementary_ensemble", "AnswerNet (3-seed ensemble)"),
+                        ("gbdt_elementary", "Gradient boosting"),
+                        ("simulated_elementary", "StepNet + simulation")):
+        rep = _read_metrics(results_dir, name)
+        if rep is None:
+            continue
+        for split, groups in rep["splits"].items():
+            a = groups.get("all", {})
+            for q in ("stable", "occurs"):
+                s = a.get(q)
+                if not s or "precision" not in s:
+                    continue
+                base = s.get("baselines", {})
+                tuned = a.get(f"{q}_tuned")
+                rows.append({
+                    "method": label, "split": split, "question": q,
+                    "accuracy": round(s["accuracy"], 4), "precision": round(s["precision"], 4),
+                    "recall": round(s["recall"], 4), "f1": round(s["f1"], 4),
+                    "macro_f1": round(s["macro_f1"], 4),
+                    "tuned_f1": round(tuned["f1"], 4) if tuned else None,
+                    "always_yes_f1": round(base["always_yes"]["f1"], 4) if "always_yes" in base else None,
+                    "always_no_acc": round(base["always_no"]["accuracy"], 4) if "always_no" in base else None,
+                    "best_trivial_macro_f1": round(max(b["macro_f1"] for b in base.values()), 4) if base else None,
+                })
+    return rows
+
+
 def _load_step_checkpoint(checkpoint: Path, dims: int, values: int, cond: int, wrap: bool, device: str) -> StepNet:
-    saved = torch.load(checkpoint, map_location=device)
-    model = StepNet(dims, values, cond, saved["config"]["width"] or 64, wrap).to(device)
+    saved = torch.load(checkpoint, map_location=device, weights_only=False)
+    cfg = saved["config"]
+    model = StepNet(dims, values, cond, cfg.get("width") or 64, wrap, layers=cfg.get("layers", 1)).to(device)
     model.load_state_dict(saved["model"])
     model.eval()
     return model
@@ -648,6 +681,17 @@ def format_markdown_report(report: dict) -> str:
                          f"{r['median_error']:.2f} | {r['log_error'] if r['log_error'] is not None else '—'} | "
                          f"{r['median_log_error'] if r['median_log_error'] is not None else '—'} |")
         lines.append("")
+    if report.get("binary_vs_trivial"):
+        lines += ["## Yes/No questions vs trivial baselines", "",
+                  "| Method | Split | Question | Acc | Prec | Rec | F1 | Macro F1 | Val-tuned F1 | Always-yes F1 | Best trivial Macro F1 |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in report["binary_vs_trivial"]:
+            tf1 = f"{r['tuned_f1']:.3f}" if r["tuned_f1"] is not None else "—"
+            ay = f"{r['always_yes_f1']:.3f}" if r["always_yes_f1"] is not None else "—"
+            tm = f"{r['best_trivial_macro_f1']:.3f}" if r["best_trivial_macro_f1"] is not None else "—"
+            lines.append(f"| {r['method']} | {r['split']} | {r['question']} | {r['accuracy']:.3f} | {r['precision']:.3f} | "
+                         f"{r['recall']:.3f} | {r['f1']:.3f} | {r['macro_f1']:.3f} | {tf1} | {ay} | {tm} |")
+        lines.append("")
     if report["multitask_vs_single"]:
         lines += ["## Shared (5-head) vs Separate (1-head)", "",
                   "Mean ± standard deviation over the seeds trained (count in the last column). "
@@ -700,6 +744,7 @@ def run_verification(results_dir: str | Path, datasets_dir: str | Path = "datase
         "summary": summary,
         "hypotheses": hypotheses,
         "cycles_by_class": cycles_by_class(res_path),
+        "binary_vs_trivial": binary_vs_trivial(res_path),
         "multitask_vs_single": comparison,
         "live_simulator_checks": live_sim,
         "speed_benchmarks": benchmarks,
@@ -730,6 +775,17 @@ def print_report(report: dict) -> None:
         print("\n--- Cycle length by Wolfram class (exactly right / error vs median guess) ---")
         for r in report["cycles_by_class"]:
             print(f"  {r['method']:22s} {r['split']:6s} {r['class']:11s}: exact={r['exactly_right']:.3f}  error={r['error']:.2f}  median-guess={r['median_error']:.2f}")
+    if report.get("binary_vs_trivial"):
+        lines += ["## Yes/No questions vs trivial baselines", "",
+                  "| Method | Split | Question | Acc | Prec | Rec | F1 | Macro F1 | Val-tuned F1 | Always-yes F1 | Best trivial Macro F1 |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in report["binary_vs_trivial"]:
+            tf1 = f"{r['tuned_f1']:.3f}" if r["tuned_f1"] is not None else "—"
+            ay = f"{r['always_yes_f1']:.3f}" if r["always_yes_f1"] is not None else "—"
+            tm = f"{r['best_trivial_macro_f1']:.3f}" if r["best_trivial_macro_f1"] is not None else "—"
+            lines.append(f"| {r['method']} | {r['split']} | {r['question']} | {r['accuracy']:.3f} | {r['precision']:.3f} | "
+                         f"{r['recall']:.3f} | {r['f1']:.3f} | {r['macro_f1']:.3f} | {tf1} | {ay} | {tm} |")
+        lines.append("")
     if report["multitask_vs_single"]:
         print("\n--- Shared (5-head) vs Separate (1-head) ---")
         for r in report["multitask_vs_single"]:

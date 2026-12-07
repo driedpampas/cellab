@@ -44,40 +44,47 @@ class Model:
     checkpoints: dict[str, Path] = field(default_factory=dict)   # "step" / "answers" -> best.pt
 
 
-def find_models(results: Path = ROOT / "results", data: Path = ROOT / "data") -> dict[str, Model]:
-    """Automata the GUI can compare: deterministic, whole-number states, no layers, at least one network."""
+def find_models(results: Path | None = None, data: Path = ROOT / "data") -> dict[str, Model]:
+    """Automata the GUI can compare: deterministic, whole-number states, no layers, at least one network.
+    Searches `models/` first (committed weights), then `results/` (local training outputs)."""
+    roots = [results] if results is not None else [ROOT / "models", ROOT / "results"]
     found: dict[str, Model] = {}
-    for checkpoint in sorted(results.glob("*/best.pt"), key=lambda p: len(p.parent.name)):
-        config = torch.load(checkpoint, map_location="cpu", weights_only=False)["config"]
-        kind, dataset = config["kind"], Path(config["dataset"]).stem
-        if config.get("tasks") and kind == "answers" and len(config["tasks"]) < 5:
-            continue                                   # single-question networks: not for this page
-        meta_file = data / f"{dataset}.json"
-        if not meta_file.exists():
+    for folder in roots:
+        if not folder.exists():
             continue
-        meta = json.loads(meta_file.read_text(encoding="utf-8"))
-        info, spec = meta["automaton"], meta["spec"]
-        if not info["deterministic"] or info["layers"] or not info["values"]:
-            continue
-        if dataset not in found:
-            found[dataset] = Model(
-                dataset=dataset, name=info["name"], automaton_file=(ROOT / "datasets" / spec["automaton"]).resolve(),
-                dims=info["dimensions"], size=spec["size"], values=info["values"],
-                state_names=info.get("state_names") or [str(v) for v in info["values"]], wrap=info["edges"] == "wrap",
-                has_rule="rule" in spec["settings"], parameters=meta["settings"][0] if meta["settings"] else {},
-                horizons=spec["horizons"])
-        found[dataset].checkpoints.setdefault(kind, checkpoint)   # the shortest folder name wins (no seed/variant)
+        for checkpoint in sorted(folder.glob("*/best.pt"), key=lambda p: len(p.parent.name)):
+            config = torch.load(checkpoint, map_location="cpu", weights_only=False)["config"]
+            kind, dataset = config["kind"], Path(config["dataset"]).stem
+            if config.get("tasks") and kind == "answers" and len(config["tasks"]) < 5:
+                continue                                   # single-question networks: not for this page
+            meta_file = data / f"{dataset}.json"
+            if not meta_file.exists():
+                continue
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            info, spec = meta["automaton"], meta["spec"]
+            if not info["deterministic"] or info["layers"] or not info["values"]:
+                continue
+            if dataset not in found:
+                found[dataset] = Model(
+                    dataset=dataset, name=info["name"], automaton_file=(ROOT / "datasets" / spec["automaton"]).resolve(),
+                    dims=info["dimensions"], size=spec["size"], values=info["values"],
+                    state_names=info.get("state_names") or [str(v) for v in info["values"]], wrap=info["edges"] == "wrap",
+                    has_rule="rule" in spec["settings"], parameters=meta["settings"][0] if meta["settings"] else {},
+                    horizons=spec["horizons"])
+            found[dataset].checkpoints.setdefault(kind, checkpoint)   # models/ wins over results/; shortest name wins
     return found
 
 
 def load_network(model: Model, kind: str):
     saved = torch.load(model.checkpoints[kind], map_location="cpu", weights_only=False)
     cond = 8 if model.has_rule else 0
-    width = saved["config"].get("width")
+    cfg = saved["config"]
+    width = cfg.get("width")
     if kind == "step":
-        net = StepNet(model.dims, len(model.values), cond, width or 64, model.wrap)
+        net = StepNet(model.dims, len(model.values), cond, width or 64, model.wrap, layers=cfg.get("layers", 1))
     else:
-        net = AnswerNet(model.dims, len(model.values), cond, 0, width or 96, model.wrap)
+        net = AnswerNet(model.dims, len(model.values), cond, 0, width or 96, model.wrap,
+                        dropout=cfg.get("dropout", 0.15))
     net.load_state_dict(saved["model"])
     return net.eval(), saved
 

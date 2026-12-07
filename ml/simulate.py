@@ -131,7 +131,7 @@ def simulate(data: Data, checkpoint: str | Path, max_steps: int | None = None, b
         raise SystemExit("ml.simulate needs a StepNet checkpoint (kind 'step')")
     if data.continuous or not data.deterministic or data.extra.shape[1]:
         raise SystemExit("ml.simulate needs a deterministic automaton with whole-number states and no layers")
-    model = build("step", data, saved["config"]["width"]).to(device)
+    model = build("step", data, saved["config"]["width"], layers=saved["config"].get("layers", 1)).to(device)
     model.load_state_dict(saved["model"])
     model.eval()
     if max_steps is None:

@@ -41,10 +41,27 @@ def share(mask) -> str:
     return f"{100 * np.mean(mask):.0f}%"
 
 
+def _fmt_time(seconds: float | None) -> str:
+    if seconds is None:
+        return "–"
+    if seconds >= 60:
+        return f"{seconds / 60:.1f} min"
+    return f"{seconds:.1f} s"
+
+
+def _fmt_per_run(sec_per_sample: float | None) -> str:
+    if sec_per_sample is None:
+        return "–"
+    return f"{sec_per_sample * 1000:.2f} ms"
+
+
 def main() -> None:
-    lines = [HEAD, "| Dataset | Automaton | Samples | Grid | Horizons | Rules | Stable | Cycle found | Median cycle | C occurs: yes / no / unknown | File |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [HEAD, "| Dataset | Automaton | Samples | Grid | Horizons | Rules | Stable | Cycle found | Median cycle | C occurs: yes / no / unknown | Time | Per run | File |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     total = 0
+    total_sec = 0.0
+    machines: set[str] = set()
+    workers_used: set[int] = set()
     for path in sorted((ROOT / "data").glob("*.npz")):
         arrays, meta = load_dataset(path)
         spec, info = meta["spec"], meta["automaton"]
@@ -52,11 +69,25 @@ def main() -> None:
         median = f"{int(np.median(arrays['cycle_length'][found])):,}" if found.any() else "–"
         occurs = arrays["occurs"]
         total += meta["samples"]
+        sec = meta.get("seconds")
+        per = meta.get("seconds_per_sample")
+        if sec is not None:
+            total_sec += float(sec)
+        if meta.get("machine"):
+            machines.add(meta["machine"])
+        if meta.get("workers") is not None:
+            workers_used.add(int(meta["workers"]))
         lines.append(f"| `{meta['name']}` | {info['name']} | {meta['samples']:,} | {' x '.join(map(str, spec['size']))} | "
                      f"{', '.join(map(str, spec['horizons']))} | {'exact' if info['deterministic'] else 'random'} | "
                      f"{share(arrays['stable_from'] != UNKNOWN)} | {share(found)} | {median} | "
-                     f"{share(occurs == 1)} / {share(occurs == 0)} / {share(occurs == UNKNOWN)} | {path.stat().st_size / 1e6:.1f} MB |")
-    lines.append(f"\n{total:,} samples in all.\n")
+                     f"{share(occurs == 1)} / {share(occurs == 0)} / {share(occurs == UNKNOWN)} | "
+                     f"{_fmt_time(sec)} | {_fmt_per_run(per)} | {path.stat().st_size / 1e6:.1f} MB |")
+    timing_note = ""
+    if total_sec > 0:
+        w_str = ", ".join(str(w) for w in sorted(workers_used))
+        m_str = "; ".join(sorted(machines))
+        timing_note = f" Generated in {_fmt_time(total_sec)} total ({w_str} worker(s) on {m_str})."
+    lines.append(f"\n{total:,} samples in all.{timing_note}\n")
     for path in sorted((ROOT / "data").glob("*.npz")):
         meta = load_dataset(path)[1]
         if meta["description"]:

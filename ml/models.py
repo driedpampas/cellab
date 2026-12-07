@@ -50,18 +50,22 @@ class Look(nn.Module):
 
 
 class StepNet(nn.Module):
-    def __init__(self, dims: int, values: int, cond: int = 0, width: int = 64, wrap: bool = True):
+    def __init__(self, dims: int, values: int, cond: int = 0, width: int = 64, wrap: bool = True, layers: int = 1):
         super().__init__()
         conv = nn.Conv1d if dims == 1 else nn.Conv2d
         self.values = values
         self.look = Look(dims, values + cond, width, wrap)
+        self.extra_looks = nn.ModuleList(Look(dims, width, width, wrap) for _ in range(max(layers - 1, 0)))
         self.think = nn.Sequential(nn.ReLU(), conv(width, width, 1), nn.ReLU(), conv(width, width, 1), nn.ReLU(),
                                    conv(width, values, 1))
 
     def forward(self, grid: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
         """Scores for every cell's next value: [B, values, *shape]."""
         x = one_hot(grid, self.values)
-        return self.think(self.look(torch.cat([x, spread(cond, x)], dim=1)))
+        h = self.look(torch.cat([x, spread(cond, x)], dim=1))
+        for look in self.extra_looks:
+            h = look(F.relu(h))
+        return self.think(h)
 
     @torch.no_grad()
     def rollout(self, grid: torch.Tensor, cond: torch.Tensor, steps: int) -> torch.Tensor:

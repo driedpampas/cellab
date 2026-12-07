@@ -28,7 +28,9 @@ Output: <name>.npz (arrays, one row per sample) and <name>.json (what they mean)
 import gzip
 import itertools
 import json
+import platform
 import tempfile
+import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Iterator
@@ -184,9 +186,21 @@ def _run_setting(job: tuple) -> list[dict]:
     return samples
 
 
+def _cpu_name() -> str:
+    """CPU model string without hostname or user info."""
+    try:
+        for line in Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.lower().startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine() or "unknown"
+
+
 def build_dataset(spec_path: str | Path, out_dir: str | Path = "data", workers: int = 1,
                   on_progress=None) -> Path:
     """Generate the dataset a file describes. Returns the path of the .npz file written."""
+    started = time.perf_counter()
     spec_path = Path(spec_path).resolve()
     spec, settings = load_spec(spec_path)
     settings = settings or [{}]
@@ -210,12 +224,16 @@ def build_dataset(spec_path: str | Path, out_dir: str | Path = "data", workers: 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / f"{spec.name}.npz", **arrays)
+    elapsed = time.perf_counter() - started
 
     from . import __version__
     automaton = load_automaton(spec_path.parent / spec.automaton)
     meta = {
         "name": spec.name, "description": spec.description, "made_by": f"cellab {__version__}",
-        "samples": len(samples), "spec": spec.model_dump(), "settings": settings,
+        "samples": len(samples), "seconds": round(elapsed, 2),
+        "seconds_per_sample": round(elapsed / max(len(samples), 1), 6),
+        "workers": workers, "machine": _cpu_name(),
+        "spec": spec.model_dump(), "settings": settings,
         "automaton": {"name": automaton.name, "file": Path(spec.automaton).name, "sha256": automaton.digest,
                       "dimensions": automaton.dimensions, "deterministic": automaton.deterministic,
                       "state_names": list(automaton.states.names), "values": _values(automaton.states),
