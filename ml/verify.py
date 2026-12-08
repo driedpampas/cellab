@@ -776,16 +776,14 @@ def print_report(report: dict) -> None:
         for r in report["cycles_by_class"]:
             print(f"  {r['method']:22s} {r['split']:6s} {r['class']:11s}: exact={r['exactly_right']:.3f}  error={r['error']:.2f}  median-guess={r['median_error']:.2f}")
     if report.get("binary_vs_trivial"):
-        lines += ["## Yes/No questions vs trivial baselines", "",
-                  "| Method | Split | Question | Acc | Prec | Rec | F1 | Macro F1 | Val-tuned F1 | Always-yes F1 | Best trivial Macro F1 |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|"]
+        print("\n--- Yes/No questions vs trivial baselines ---")
         for r in report["binary_vs_trivial"]:
             tf1 = f"{r['tuned_f1']:.3f}" if r["tuned_f1"] is not None else "—"
             ay = f"{r['always_yes_f1']:.3f}" if r["always_yes_f1"] is not None else "—"
             tm = f"{r['best_trivial_macro_f1']:.3f}" if r["best_trivial_macro_f1"] is not None else "—"
-            lines.append(f"| {r['method']} | {r['split']} | {r['question']} | {r['accuracy']:.3f} | {r['precision']:.3f} | "
-                         f"{r['recall']:.3f} | {r['f1']:.3f} | {r['macro_f1']:.3f} | {tf1} | {ay} | {tm} |")
-        lines.append("")
+            print(f"  {r['method']:22s} {r['split']:6s} {r['question']:8s}: acc={r['accuracy']:.3f}  prec={r['precision']:.3f}  "
+                  f"rec={r['recall']:.3f}  F1={r['f1']:.3f}  macro-F1={r['macro_f1']:.3f}  tuned-F1={tf1}  "
+                  f"always-yes-F1={ay}  best-trivial-macro-F1={tm}")
     if report["multitask_vs_single"]:
         print("\n--- Shared (5-head) vs Separate (1-head) ---")
         for r in report["multitask_vs_single"]:
