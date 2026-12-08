@@ -220,8 +220,11 @@ def train(kind: str, dataset: str | Path | Data, out: str, epochs: int = 30, bat
                         cell_hits += float((pred.argmax(dim=1) == truth).float().sum().item())
                     cell_total += truth.numel()
                 else:           # validation: every sample with a fixed horizon and query, so epochs are comparable
-                    h = (part % len(data.horizons)).to(device)
-                    q = (part % data.queries.shape[1]).to(device)
+                    # Validation sample numbers all end in 8, so number them 0, 1, 2, ... first: `part % 2` would
+                    # always ask query 0 (the one that does occur) and `part % 6` would skip half of the horizons.
+                    k = part // 10
+                    h = (k % len(data.horizons)).to(device)
+                    q = ((k // len(data.horizons)) % data.queries.shape[1]).to(device)
                     b = answer_batch(data, part, h, q)
                     out = model(b["grid"], b["extra"], b["query"], b["cond"], b["n"])
                     is_stable = known(b["stable_from"])
