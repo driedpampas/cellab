@@ -296,3 +296,20 @@ def test_runner_progress_heartbeat_skip_and_cleanup(dataset, tmp_path, capsys):
     out2 = capsys.readouterr().out
     assert all(r["status"] == "SKIP" for r in res2)
     assert "skipping 2/2 already-completed jobs" in out2
+
+
+def test_validation_index_coverage_and_limit_random_subset(dataset):
+    # Validation indices end in 8 (even); k = part // 10 must cover all horizons and both occurs queries.
+    data = load(dataset, "cpu")
+    val_idx = data.splits["val"]
+    k = val_idx // 10
+    h = k % len(data.horizons)
+    q = (k // len(data.horizons)) % data.queries.shape[1]
+    assert set(h.tolist()) == set(range(len(data.horizons)))
+    assert set(q.tolist()) == set(range(data.queries.shape[1]))
+
+    # Fixed-seed random subset for --limit must draw from across multiple rules, not only the first rule.
+    tr = data.splits["train"]
+    order = torch.randperm(len(tr), generator=torch.Generator().manual_seed(0))
+    sub = tr[order[:50]]
+    assert len(set(data.rule[sub].tolist())) > 1
