@@ -266,3 +266,33 @@ def test_wider_stepnet_curves_ensemble_and_val_only_sweep(dataset, tmp_path):
     test_all = ens["splits"]["test"]["all"]
     assert "baselines" in test_all["stable"] and "stable_tuned" in test_all
     assert "rmse" in test_all["cycle_length"] and "mse" in test_all["cycle_length"]
+
+
+def test_runner_progress_heartbeat_skip_and_cleanup(dataset, tmp_path, capsys):
+    from ml.runner import PROGRESS_FILE, _format_active, run_jobs
+
+    # Unit check stale-worker and epoch formatting
+    s_ep = _format_active({"name": "jobA", "stage": "training", "epoch": 12, "epochs": 80,
+                           "cells": 0.875, "epoch_s": 0.4, "updated": 100.0}, now=105.0, stale_s=90.0)
+    assert "jobA ep 12/80" in s_ep and "cells 0.875" in s_ep and "STALE" not in s_ep
+    s_stale = _format_active({"name": "jobB", "stage": "compiling (ep 1)", "started": 0.0,
+                              "stage_started": 0.0, "updated": 0.0}, now=100.0, stale_s=90.0)
+    assert "compiling (ep 1) 100s" in s_stale and "[STALE 100s!]" in s_stale
+
+    # Parallel spawn run with tiny heartbeat verifies progress reporting, cleanup, and skip-on-rerun
+    jobs = [
+        {"name": f"j{i}", "kind": "step", "dataset": str(dataset), "out": str(tmp_path / f"j{i}"),
+         "epochs": 2, "batch": 128, "width": 16, "seed": i, "device": "cpu", "limit": 128, "eval_splits": ()}
+        for i in range(2)
+    ]
+    res = run_jobs(jobs, workers=2, label="TestBatch", heartbeat_s=0.2)
+    out = capsys.readouterr().out
+    assert all(r["status"] == "OK" for r in res)
+    assert "TestBatch:" in out and "finished 2/2 (2 ok, 0 err, 0 skip)" in out
+    assert not (tmp_path / "j0" / PROGRESS_FILE).exists() and not (tmp_path / "j1" / PROGRESS_FILE).exists()
+
+    # Re-running the exact same jobs skips cleanly without spawning workers
+    res2 = run_jobs(jobs, workers=2, label="TestBatch", heartbeat_s=0.2)
+    out2 = capsys.readouterr().out
+    assert all(r["status"] == "SKIP" for r in res2)
+    assert "skipping 2/2 already-completed jobs" in out2

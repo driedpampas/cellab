@@ -133,7 +133,8 @@ def train(kind: str, dataset: str | Path | Data, out: str, epochs: int = 30, bat
           tasks: tuple[str, ...] = TASKS, width: int | None = None, seed: int = 0, device: str | None = None,
           resume: bool = False, limit: int | None = None, save_every: int = 1, log_every: int = 1,
           layers: int = 1, dropout: float = 0.15, compile_model: bool = False,
-          patience: int | None = None) -> dict:
+          patience: int | None = None, on_progress=None, log_seconds: float | None = 15.0,
+          quiet: bool = False) -> dict:
     """Train and return the history. `limit` uses only that many training samples (for quick checks)."""
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     is_cuda = str(device).startswith("cuda")
@@ -261,7 +262,15 @@ def train(kind: str, dataset: str | Path | Data, out: str, epochs: int = 30, bat
 
     spatial_shape = tuple(data.initial.shape[1:])
     active_tasks = tasks if kind == "answers" else ("step",)
-    for epoch in range(len(history["epochs"]) + 1, epochs + 1):
+    start_epoch = len(history["epochs"]) + 1
+    if start_epoch <= epochs:
+        init_stage = "compiling (ep 1)" if (compile_model and is_cuda) else "training"
+        if on_progress is not None:
+            on_progress({"stage": init_stage, "epoch": start_epoch - 1, "epochs": epochs, "best_epoch": best_epoch})
+        elif compile_model and is_cuda and not quiet:
+            print("compiling model with torch.compile (first epoch includes kernel warmup)...", flush=True)
+    last_log = time.time()
+    for epoch in range(start_epoch, epochs + 1):
         started = time.time()
         running = torch.zeros((), device=device)
         running_raw = torch.zeros((), device=device)
@@ -298,17 +307,24 @@ def train(kind: str, dataset: str | Path | Data, out: str, epochs: int = 30, bat
             best = score
             best_epoch = epoch
             torch.save({"model": raw_model.state_dict(), "config": config, "epoch": epoch}, out_dir / "best.pt")
+        if on_progress is not None:
+            on_progress({"stage": "training", "epoch": epoch, "epochs": epochs, "best_epoch": best_epoch,
+                         "val_score": round(score, 4), "cells": val_metrics["cells"], "epoch_s": round(elapsed, 2)})
         stop_early = bool(patience and epoch >= max(20, patience) and (epoch - best_epoch) >= patience)
         if epoch % save_every == 0 or epoch == epochs or stop_early:
             torch.save({"model": raw_model.state_dict(), "weighting": weighting.state_dict(), "optimizer": optimizer.state_dict(),
                         "schedule": schedule.state_dict(), "generator": generator.get_state(), "history": history,
                         "best": best, "best_epoch": best_epoch}, last)
             (out_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
-        if epoch == 1 or epoch == epochs or epoch % log_every == 0 or stop_early:
+        now = time.time()
+        due_time = log_seconds is not None and (now - last_log) >= log_seconds
+        if not quiet and (epoch == 1 or epoch == epochs or epoch % log_every == 0 or stop_early or due_time):
             shown = "  ".join(f"{name} {value:.4f}" for name, value in val.items())
             print(f"epoch {epoch:3d}/{epochs}  train {train_raw:.4f}  val: {shown}  cells {val_metrics['cells']:.3f}  ({elapsed:.1f}s)", flush=True)
+            last_log = now
         if stop_early:
-            print(f"early stop at epoch {epoch} (best epoch {best_epoch}, val_score {best:.4f})", flush=True)
+            if not quiet:
+                print(f"early stop at epoch {epoch} (best epoch {best_epoch}, val_score {best:.4f})", flush=True)
             break
     return history
 

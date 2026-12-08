@@ -123,7 +123,7 @@ def run_sweep(dataset: str | Path, out_dir: str | Path, configs: list[dict] | No
               confirm_top: int = 3, confirm_seeds: tuple[int, ...] = (0, 1, 2),
               batch: int = 512, workers: int | None = None, compile_model: bool = False,
               drive_dir: str | Path | None = None, limit: int | None = None,
-              device: str | None = None) -> dict:
+              device: str | None = None, heartbeat_s: float = 15.0) -> dict:
     """Run Stage 1 (1-seed sweep) + Stage 2 (multi-seed confirmation of top K), strictly on val."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -158,10 +158,10 @@ def run_sweep(dataset: str | Path, out_dir: str | Path, configs: list[dict] | No
     small_jobs = [make_job(c, 0) for c in configs if c["width"] < 384]
     large_jobs = [make_job(c, 0) for c in configs if c["width"] >= 384]
     if small_jobs:
-        run_jobs(small_jobs, workers=workers)
+        run_jobs(small_jobs, workers=workers, label="Sweep 1a (w<=192, seed 0)", heartbeat_s=heartbeat_s)
     if large_jobs:
         big_workers = min(workers, 2) if workers is not None else None
-        run_jobs(large_jobs, workers=big_workers)
+        run_jobs(large_jobs, workers=big_workers, label="Sweep 1b (w=384, seed 0)", heartbeat_s=heartbeat_s)
 
     rows: list[dict] = []
     for c in configs:
@@ -170,13 +170,18 @@ def run_sweep(dataset: str | Path, out_dir: str | Path, configs: list[dict] | No
             rows.append(r)
 
     top_stage1 = _pick_top(rows, k=confirm_top)
+    if top_stage1:
+        summary_s1 = ", ".join(f"{t['config_id']} (val={t['mean_val_score']:.4f}, cells={t['mean_val_cells_last']:.3f})"
+                               for t in top_stage1)
+        print(f"Sweep Stage 1 top-{len(top_stage1)} on validation: {summary_s1}", flush=True)
     # Stage 2: confirm top K with extra seeds
     extra_seeds = [s for s in confirm_seeds if s != 0]
     if extra_seeds and top_stage1:
         s2_jobs = [make_job(cfg_by_id[t["config_id"]], s) for t in top_stage1 for s in extra_seeds]
         max_w = max(cfg_by_id[t["config_id"]]["width"] for t in top_stage1)
         s2_workers = min(workers, 2) if (workers is not None and max_w >= 384) else workers
-        run_jobs(s2_jobs, workers=s2_workers)
+        run_jobs(s2_jobs, workers=s2_workers, label=f"Sweep 2 (top-{len(top_stage1)} x seeds {tuple(extra_seeds)})",
+                 heartbeat_s=heartbeat_s)
         for t in top_stage1:
             c = cfg_by_id[t["config_id"]]
             for s in extra_seeds:
