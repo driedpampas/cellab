@@ -151,7 +151,12 @@ def train(kind: str, dataset: str | Path | Data, out: str, epochs: int = 30, bat
     out_dir = Path(out)
     out_dir.mkdir(parents=True, exist_ok=True)
     raw_model = build(kind, data, width, layers=layers, dropout=dropout).to(device)
-    train_index = data.splits["train"][:limit] if limit else data.splits["train"]
+    train_index = data.splits["train"]
+    if limit:
+        # The samples are stored rule by rule, so take a random subset: the first `limit` would hold only a few rules.
+        # The fixed seed makes every smaller subset part of the larger ones.
+        order = torch.randperm(len(train_index), generator=torch.Generator().manual_seed(0))
+        train_index = train_index[order[:limit].to(train_index.device)]
     # A head whose answer is never known in this dataset (e.g. cycles of random automata) is left out.
     has_labels = {"cycle": bool(known(data.cycle_length[train_index]).any()), "occurs": bool(known(data.occurs[train_index]).any())}
     tasks = tuple(task for task in tasks if has_labels.get(task, True))
