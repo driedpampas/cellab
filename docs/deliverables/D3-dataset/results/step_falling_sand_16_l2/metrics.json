@@ -1,0 +1,136 @@
+{
+  "kind": "step",
+  "dataset": "falling_sand_16",
+  "trained_on": "falling_sand_16.npz",
+  "epoch": 94,
+  "parameters": 47876,
+  "splits": {
+    "test": {
+      "all": {
+        "samples": 150,
+        "by_horizon": [
+          {
+            "n": 1,
+            "model": {
+              "cells_correct": 0.9907552599906921,
+              "grids_correct": 0.35333335399627686,
+              "macro_f1": 0.9859370886008803,
+              "count_error": 1.2333333492279053
+            },
+            "copy": {
+              "cells_correct": 0.5929427146911621,
+              "grids_correct": 0.0,
+              "macro_f1": 0.5422291296755871,
+              "count_error": 0.0
+            },
+            "common": {
+              "cells_correct": 0.549401044845581,
+              "grids_correct": 0.0,
+              "macro_f1": 0.24392131815012336
+            }
+          },
+          {
+            "n": 2,
+            "model": {
+              "cells_correct": 0.9813020825386047,
+              "grids_correct": 0.1733333319425583,
+              "macro_f1": 0.9715237749221722,
+              "count_error": 2.4800000190734863
+            },
+            "copy": {
+              "cells_correct": 0.5929427146911621,
+              "grids_correct": 0.0,
+              "macro_f1": 0.5492707209963286,
+              "count_error": 0.0
+            },
+            "common": {
+              "cells_correct": 0.5793489813804626,
+              "grids_correct": 0.0,
+              "macro_f1": 0.26578870052221254
+            }
+          },
+          {
+            "n": 4,
+            "model": {
+              "cells_correct": 0.9579687714576721,
+              "grids_correct": 0.08666666597127914,
+              "macro_f1": 0.932142269471897,
+              "count_error": 6.200000286102295
+            },
+            "copy": {
+              "cells_correct": 0.58356773853302,
+              "grids_correct": 0.0,
+              "macro_f1": 0.536269563848308,
+              "count_error": 0.0
+            },
+            "common": {
+              "cells_correct": 0.6342447996139526,
+              "grids_correct": 0.0,
+              "macro_f1": 0.30738286175848656
+            }
+          },
+          {
+            "n": 8,
+            "model": {
+              "cells_correct": 0.9026823043823242,
+              "grids_correct": 0.0,
+              "macro_f1": 0.8334246724594284,
+              "count_error": 19.226667404174805
+            },
+            "copy": {
+              "cells_correct": 0.580859363079071,
+              "grids_correct": 0.0,
+              "macro_f1": 0.5350483983473383,
+              "count_error": 0.0
+            },
+            "common": {
+              "cells_correct": 0.715624988079071,
+              "grids_correct": 0.0,
+              "macro_f1": 0.37217271018258236
+            }
+          },
+          {
+            "n": 16,
+            "model": {
+              "cells_correct": 0.8107031583786011,
+              "grids_correct": 0.0,
+              "macro_f1": 0.6628213313968717,
+              "count_error": 45.58000183105469
+            },
+            "copy": {
+              "cells_correct": 0.5809635519981384,
+              "grids_correct": 0.0,
+              "macro_f1": 0.5350730300800521,
+              "count_error": 0.0
+            },
+            "common": {
+              "cells_correct": 0.7509896159172058,
+              "grids_correct": 0.0,
+              "macro_f1": 0.40247513755827047
+            }
+          },
+          {
+            "n": 32,
+            "model": {
+              "cells_correct": 0.8070573210716248,
+              "grids_correct": 0.0,
+              "macro_f1": 0.6503846260554947,
+              "count_error": 47.753334045410156
+            },
+            "copy": {
+              "cells_correct": 0.5812239646911621,
+              "grids_correct": 0.0,
+              "macro_f1": 0.5355823959003528,
+              "count_error": 0.0
+            },
+            "common": {
+              "cells_correct": 0.7510676980018616,
+              "grids_correct": 0.0,
+              "macro_f1": 0.4025469927462366
+            }
+          }
+        ]
+      }
+    }
+  }
+}

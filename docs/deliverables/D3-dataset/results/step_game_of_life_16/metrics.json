@@ -2,7 +2,7 @@
   "kind": "step",
   "dataset": "game_of_life_16",
   "trained_on": "game_of_life_16.npz",
-  "epoch": 58,
+  "epoch": 59,
   "parameters": 9666,
   "splits": {
     "test": {
@@ -14,16 +14,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.6937239766120911,
               "grids_correct": 0.0,
+              "macro_f1": 0.6414182489831401,
               "count_error": 10.49333381652832
             },
             "common": {
               "cells_correct": 0.6745312809944153,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.4028179527852944
             }
           },
           {
@@ -31,16 +34,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.6315234303474426,
               "grids_correct": 0.0,
+              "macro_f1": 0.5467065320445921,
               "count_error": 9.483333587646484
             },
             "common": {
               "cells_correct": 0.72516930103302,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.4203467352992234
             }
           },
           {
@@ -48,16 +54,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.6159635782241821,
               "grids_correct": 0.0,
+              "macro_f1": 0.5170117575244662,
               "count_error": 13.34000015258789
             },
             "common": {
               "cells_correct": 0.7452343702316284,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.4270110568960115
             }
           },
           {
@@ -65,16 +74,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.6236979365348816,
               "grids_correct": 0.0,
+              "macro_f1": 0.5041169654956392,
               "count_error": 20.946666717529297
             },
             "common": {
               "cells_correct": 0.7836719155311584,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.4393587665892865
             }
           },
           {
@@ -82,16 +94,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.6358854174613953,
               "grids_correct": 0.0,
+              "macro_f1": 0.4940793936515119,
               "count_error": 30.053333282470703
             },
             "common": {
               "cells_correct": 0.8220312595367432,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.451161992968013
             }
           },
           {
@@ -99,16 +114,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.6528906226158142,
               "grids_correct": 0.0,
+              "macro_f1": 0.4839758192303881,
               "count_error": 40.733333587646484
             },
             "common": {
               "cells_correct": 0.8647395968437195,
-              "grids_correct": 0.013333333656191826
+              "grids_correct": 0.013333333656191826,
+              "macro_f1": 0.46373208948970757
             }
           }
         ]

@@ -1,0 +1,155 @@
+{
+  "kind": "answers",
+  "dataset": "epidemic_16",
+  "trained_on": "epidemic_16.npz",
+  "epoch": 64,
+  "parameters": 887887,
+  "splits": {
+    "test": {
+      "all": {
+        "samples": 300,
+        "by_horizon": [
+          {
+            "n": 1,
+            "model": {
+              "cells_correct": 0.9999739527702332,
+              "grids_correct": 0.9933333396911621,
+              "count_error": 4.164659023284912
+            },
+            "copy": {
+              "cells_correct": 0.7561849355697632,
+              "grids_correct": 0.0,
+              "count_error": 37.46666717529297
+            },
+            "common": {
+              "cells_correct": 0.017330730333924294,
+              "grids_correct": 0.0
+            }
+          },
+          {
+            "n": 2,
+            "model": {
+              "cells_correct": 0.9999219179153442,
+              "grids_correct": 0.9833333492279053,
+              "count_error": 6.537775039672852
+            },
+            "copy": {
+              "cells_correct": 0.563255250453949,
+              "grids_correct": 0.0,
+              "count_error": 86.1300048828125
+            },
+            "common": {
+              "cells_correct": 0.03354166820645332,
+              "grids_correct": 0.0
+            }
+          },
+          {
+            "n": 4,
+            "model": {
+              "cells_correct": 0.9939453601837158,
+              "grids_correct": 0.4000000059604645,
+              "count_error": 7.037785053253174
+            },
+            "copy": {
+              "cells_correct": 0.285260409116745,
+              "grids_correct": 0.0,
+              "count_error": 160.6999969482422
+            },
+            "common": {
+              "cells_correct": 0.26114583015441895,
+              "grids_correct": 0.0
+            }
+          },
+          {
+            "n": 8,
+            "model": {
+              "cells_correct": 0.9870052337646484,
+              "grids_correct": 0.2866666615009308,
+              "count_error": 4.855284214019775
+            },
+            "copy": {
+              "cells_correct": 0.10669270902872086,
+              "grids_correct": 0.0,
+              "count_error": 223.4666748046875
+            },
+            "common": {
+              "cells_correct": 0.8027604222297668,
+              "grids_correct": 0.09000000357627869
+            }
+          },
+          {
+            "n": 16,
+            "model": {
+              "cells_correct": 0.9960547089576721,
+              "grids_correct": 0.8133333325386047,
+              "count_error": 1.0040680170059204
+            },
+            "copy": {
+              "cells_correct": 0.03098958358168602,
+              "grids_correct": 0.0,
+              "count_error": 247.52334594726562
+            },
+            "common": {
+              "cells_correct": 0.9743750095367432,
+              "grids_correct": 0.753333330154419
+            }
+          },
+          {
+            "n": 32,
+            "model": {
+              "cells_correct": 0.9997526407241821,
+              "grids_correct": 0.9700000286102295,
+              "count_error": 0.14414629340171814
+            },
+            "copy": {
+              "cells_correct": 0.024205729365348816,
+              "grids_correct": 0.0,
+              "count_error": 249.8033447265625
+            },
+            "common": {
+              "cells_correct": 0.9931250214576721,
+              "grids_correct": 0.9433333277702332
+            }
+          }
+        ],
+        "stable": {
+          "accuracy": 1.0,
+          "f1": 1.0,
+          "share_yes": 1.0,
+          "step": {
+            "error": 0.6966666579246521,
+            "exactly_right": 0.5,
+            "common_error": 3.4666666984558105,
+            "samples": 300,
+            "log_error": 0.04848876968026161,
+            "common_log_error": 0.25023549795150757,
+            "common_exactly_right": 0.09000000357627869
+          }
+        },
+        "cycle_start": {
+          "error": 0.7366666793823242,
+          "exactly_right": 0.46666666865348816,
+          "common_error": 3.4666666984558105,
+          "samples": 300,
+          "log_error": 0.05159297585487366,
+          "common_log_error": 0.25023549795150757,
+          "common_exactly_right": 0.09000000357627869
+        },
+        "cycle_length": {
+          "error": 0.0,
+          "exactly_right": 1.0,
+          "common_error": 0.0,
+          "samples": 300,
+          "log_error": 0.0,
+          "common_log_error": 0.0,
+          "common_exactly_right": 1.0
+        },
+        "occurs": {
+          "accuracy": 0.5,
+          "f1": 0.6666666666666666,
+          "share_yes": 0.5
+        }
+      }
+    }
+  }
+}

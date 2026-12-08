@@ -2,7 +2,7 @@
   "kind": "step",
   "dataset": "epidemic_16",
   "trained_on": "epidemic_16.npz",
-  "epoch": 59,
+  "epoch": 58,
   "parameters": 11589,
   "splits": {
     "test": {
@@ -14,16 +14,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.7561849355697632,
               "grids_correct": 0.0,
+              "macro_f1": 0.38236570198132763,
               "count_error": 37.46666717529297
             },
             "common": {
               "cells_correct": 0.017330730333924294,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.006814196669695767
             }
           },
           {
@@ -31,16 +34,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.563255250453949,
               "grids_correct": 0.0,
+              "macro_f1": 0.28922368362340417,
               "count_error": 86.1300048828125
             },
             "common": {
               "cells_correct": 0.03354166820645332,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.012981253779479942
             }
           },
           {
@@ -48,16 +54,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.285260409116745,
               "grids_correct": 0.0,
+              "macro_f1": 0.11811294856204362,
               "count_error": 160.6999969482422
             },
             "common": {
               "cells_correct": 0.26114583015441895,
-              "grids_correct": 0.0
+              "grids_correct": 0.0,
+              "macro_f1": 0.0828281159659701
             }
           },
           {
@@ -65,16 +74,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.10669270902872086,
               "grids_correct": 0.0,
+              "macro_f1": 0.04526137702183273,
               "count_error": 223.4666748046875
             },
             "common": {
               "cells_correct": 0.8027604222297668,
-              "grids_correct": 0.09000000357627869
+              "grids_correct": 0.09000000357627869,
+              "macro_f1": 0.17811804813220466
             }
           },
           {
@@ -82,16 +94,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.03098958358168602,
               "grids_correct": 0.0,
+              "macro_f1": 0.013092034793896418,
               "count_error": 247.52334594726562
             },
             "common": {
               "cells_correct": 0.9743750095367432,
-              "grids_correct": 0.753333330154419
+              "grids_correct": 0.753333330154419,
+              "macro_f1": 0.1974042418486863
             }
           },
           {
@@ -99,16 +114,19 @@
             "model": {
               "cells_correct": 1.0,
               "grids_correct": 1.0,
+              "macro_f1": 1.0,
               "count_error": 0.0
             },
             "copy": {
               "cells_correct": 0.024205729365348816,
               "grids_correct": 0.0,
+              "macro_f1": 0.012444057978183242,
               "count_error": 249.8033447265625
             },
             "common": {
               "cells_correct": 0.9931250214576721,
-              "grids_correct": 0.9433333277702332
+              "grids_correct": 0.9433333277702332,
+              "macro_f1": 0.49827532141737224
             }
           }
         ]

@@ -1,0 +1,93 @@
+{
+  "criterion": "Lowest validation score (unweighted sum of task losses at best epoch); tie-break within 0.005 by highest validation cell accuracy at largest N. Test and unseen splits are never loaded or evaluated during the search.",
+  "dataset": "elementary_w16.npz",
+  "configs_evaluated": 24,
+  "stage1_top": [
+    {
+      "config_id": "w384_d015_lr1e-3_e160",
+      "width": 384,
+      "dropout": 0.15,
+      "lr": 0.001,
+      "epochs": 160,
+      "seeds": 1,
+      "mean_val_score": 0.44365,
+      "sd_val_score": 0.0,
+      "mean_val_cells_last": 0.913,
+      "parameters": 5248329
+    },
+    {
+      "config_id": "w384_d015_lr2e-3_e160",
+      "width": 384,
+      "dropout": 0.15,
+      "lr": 0.002,
+      "epochs": 160,
+      "seeds": 1,
+      "mean_val_score": 0.47551,
+      "sd_val_score": 0.0,
+      "mean_val_cells_last": 0.9224,
+      "parameters": 5248329
+    },
+    {
+      "config_id": "w384_d015_lr2e-3_e80",
+      "width": 384,
+      "dropout": 0.15,
+      "lr": 0.002,
+      "epochs": 80,
+      "seeds": 1,
+      "mean_val_score": 0.48767,
+      "sd_val_score": 0.0,
+      "mean_val_cells_last": 0.9173,
+      "parameters": 5248329
+    }
+  ],
+  "final_ranking": [
+    {
+      "config_id": "w384_d015_lr1e-3_e160",
+      "width": 384,
+      "dropout": 0.15,
+      "lr": 0.001,
+      "epochs": 160,
+      "seeds": 3,
+      "mean_val_score": 0.47798,
+      "sd_val_score": 0.02984,
+      "mean_val_cells_last": 0.9127,
+      "parameters": 5248329
+    },
+    {
+      "config_id": "w384_d015_lr2e-3_e160",
+      "width": 384,
+      "dropout": 0.15,
+      "lr": 0.002,
+      "epochs": 160,
+      "seeds": 3,
+      "mean_val_score": 0.48703,
+      "sd_val_score": 0.05112,
+      "mean_val_cells_last": 0.9234,
+      "parameters": 5248329
+    },
+    {
+      "config_id": "w384_d015_lr2e-3_e80",
+      "width": 384,
+      "dropout": 0.15,
+      "lr": 0.002,
+      "epochs": 80,
+      "seeds": 3,
+      "mean_val_score": 0.48883,
+      "sd_val_score": 0.04907,
+      "mean_val_cells_last": 0.9091,
+      "parameters": 5248329
+    }
+  ],
+  "winner": {
+    "config_id": "w384_d015_lr1e-3_e160",
+    "width": 384,
+    "dropout": 0.15,
+    "lr": 0.001,
+    "epochs": 160,
+    "seeds": 3,
+    "mean_val_score": 0.47798,
+    "sd_val_score": 0.02984,
+    "mean_val_cells_last": 0.9127,
+    "parameters": 5248329
+  }
+}
