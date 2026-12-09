@@ -59,7 +59,7 @@ Choose an automaton, a starting grid, N and a configuration C, then press **Run*
 
 - [docs/FILE_FORMATS.md](docs/FILE_FORMATS.md): how to write automaton and experiment files, including the rule language.
 - [docs/GUIDE.md](docs/GUIDE.md): how the code is organised, how each part works, and where future changes go.
-- Presentations: [Deliverable 1](docs/deliverables/D1-planning/CelLab-Deliverable1.pdf), [Deliverable 2](docs/deliverables/D2-modeling/CelLab-Deliverable2.pdf).
+- Presentations: [Deliverable 1](docs/deliverables/D1-planning/CelLab-Deliverable1.pdf), [Deliverable 2](docs/deliverables/D2-modeling/CelLab-Deliverable2.pdf), [Deliverable 3](docs/deliverables/D3-dataset/presentation/CelLab-D3.pdf) ([HTML with speaker notes](docs/deliverables/D3-dataset/presentation/index.html)).
 
 ## Layout
 
