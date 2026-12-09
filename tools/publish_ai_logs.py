@@ -23,6 +23,8 @@ from save_ai_log import RAW_DIR, ROOT, to_markdown
 
 PUBLIC_DIR = ROOT / "docs" / "ai-logs" / "public"
 RULES_FILE = ROOT / "docs" / "ai-logs" / "redact.txt"
+OMIT_FILE = ROOT / "docs" / "ai-logs" / "omit.txt"
+OMITTED = "*[Part of the conversation is left out of the public copy.]*\n"
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|ro|org|net|edu|io|dev|info|eu|uk|de)\b")
 KEEP_EMAILS = {"noreply@anthropic.com"}
 NOTE = ("> Published copy. Personal details (names, e-mail addresses, account names) were replaced\n"
@@ -39,6 +41,38 @@ def read_rules() -> list[tuple[re.Pattern, str]]:
             rules.append((text.strip(), replacement.strip()))
     rules.sort(key=lambda rule: len(rule[0]), reverse=True)   # longest first: full names before parts
     return [(re.compile(re.escape(text), re.IGNORECASE), replacement) for text, replacement in rules]
+
+
+def read_omissions() -> list[tuple[str, str]]:
+    """Ranges to leave out, one per line in omit.txt: start text ||| end text.
+    A range runs from the user message containing the start text to the reply to the user
+    message containing the end text (up to the next user message). The file is git-ignored."""
+    if not OMIT_FILE.exists():
+        return []
+    ranges = []
+    for line in OMIT_FILE.read_text(encoding="utf-8").splitlines():
+        if "|||" in line and not line.lstrip().startswith("#"):
+            start, _, end = line.partition("|||")
+            ranges.append((start.strip(), end.strip()))
+    return ranges
+
+
+def omit(markdown: str, ranges) -> str:
+    sections = re.split(r"(?m)^(?=## (?:User|Assistant) \()", markdown)
+    is_user = [s.startswith("## User (") and not s.split("\n", 2)[-1].lstrip().startswith("**[tool result]**")
+               for s in sections]
+    keep = [True] * len(sections)
+    for start, end in ranges:
+        first = next((i for i, s in enumerate(sections) if is_user[i] and start in s), None)
+        last = next((i for i, s in enumerate(sections) if is_user[i] and end in s and first is not None and i >= first), None)
+        if first is None or last is None:
+            continue
+        stop = next((i for i in range(last + 1, len(sections)) if is_user[i]), len(sections))
+        for i in range(first, stop):
+            keep[i] = False
+        sections[first] = "## Note\n\n" + OMITTED
+        keep[first] = True
+    return "".join(s for s, k in zip(sections, keep) if k)
 
 
 def redact(text: str, rules) -> str:
@@ -58,7 +92,7 @@ def main():
         transcript = RAW_DIR / f"{session}.jsonl"
         if not transcript.exists():
             sys.exit(f"No raw transcript {transcript.relative_to(ROOT)}")
-        title, _, body = to_markdown(transcript).partition("\n")
+        title, _, body = omit(to_markdown(transcript), read_omissions()).partition("\n")
         text = redact(f"{title}\n\n{NOTE}{body}", rules)
         left = [pattern.pattern for pattern, _ in rules if pattern.search(text)] + EMAIL.findall(text)
         left = [item for item in left if item.lower() not in KEEP_EMAILS]
