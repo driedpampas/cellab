@@ -84,6 +84,7 @@ def redact(text: str, rules) -> str:
 
 def main():
     rules = read_rules()
+    refreshing = not sys.argv[1:]
     sessions = sys.argv[1:] or sorted(path.stem for path in PUBLIC_DIR.glob("*.md"))
     if not sessions:
         sys.exit("Nothing to publish: give the session id(s) to publish.")
@@ -91,6 +92,9 @@ def main():
     for session in sessions:
         transcript = RAW_DIR / f"{session}.jsonl"
         if not transcript.exists():
+            if refreshing:   # published from a teammate's computer: their raw copy is not here
+                print(f"{session}: no raw transcript on this computer; left as it is")
+                continue
             sys.exit(f"No raw transcript {transcript.relative_to(ROOT)}")
         title, _, body = omit(to_markdown(transcript), read_omissions()).partition("\n")
         text = redact(f"{title}\n\n{NOTE}{body}", rules)
